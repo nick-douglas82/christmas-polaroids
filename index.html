@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4ed">
+  <title>Christmas Polaroids</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="brand"><div class="brand-mark" aria-hidden="true"><span></span></div><div><h1>Christmas Polaroids</h1></div></div>
+    <div class="header-actions"><span id="header-summary" class="header-summary">No photos yet</span><button id="export" class="button primary" disabled>Download PDF <span aria-hidden="true">↓</span></button></div>
+  </header>
+  <main class="workspace">
+    <aside class="panel photos-panel">
+      <div class="section-heading"><h2>Photos</h2><span id="photo-count" class="count">0</span></div>
+      <label id="drop-zone" class="drop-zone" tabindex="0" for="file-input"><span class="upload-mark" aria-hidden="true">+</span><strong>Add photos</strong><span>Drop images here or choose files</span></label>
+      <input id="file-input" type="file" accept="image/*" multiple hidden>
+      <p class="muted small">JPG, PNG and other browser-supported images.</p>
+      <div id="photos" class="photo-list"></div>
+      <p id="empty-list" class="empty-list">Your photos will appear here in print order.</p>
+      <p id="upload-status" class="status" role="status" aria-live="polite"></p>
+    </aside>
+    <section class="panel editor-panel">
+      <div class="section-heading editor-heading"><div><h2>Adjust photo</h2><p id="active-name" class="muted ellipsis">Select a photo to begin.</p></div><button id="reset" class="button secondary" disabled>Reset crop</button></div>
+      <div class="stage">
+        <div class="polaroid editor-polaroid" id="editor-polaroid">
+          <div class="photo-window" id="photo-window">
+            <canvas id="crop-canvas" width="640" height="640" tabindex="0" aria-label="Photo crop preview. Drag or use arrow keys to reposition." hidden></canvas>
+            <div id="empty-crop" class="empty-crop"><span aria-hidden="true">✧</span><p>Your photo goes here</p></div>
+          </div>
+          <img class="lettering" alt="Merry Christmas" id="editor-lettering">
+        </div>
+      </div>
+      <p class="stage-hint">Drag the photo to position it · Use the zoom slider to adjust the crop.</p>
+      <fieldset id="crop-controls" class="controls" disabled>
+        <div class="zoom-row"><label for="zoom">Zoom</label><output id="zoom-value" for="zoom">100%</output></div>
+        <input id="zoom" type="range" min="1" max="4" step="0.01" value="1">
+        <details><summary>Fine positioning</summary><div class="position-controls"><label>Horizontal<input id="horizontal" type="range" min="0" max="1" step="0.005" value="0.5"></label><label>Vertical<input id="vertical" type="range" min="0" max="1" step="0.005" value="0.5"></label></div></details>
+      </fieldset>
+      <p id="quality" class="quality muted" aria-live="polite">Original finished size: 101 × 121 mm</p>
+    </section>
+    <aside class="panel print-panel">
+      <div class="section-heading"><h2>Print layout</h2><span class="paper-badge">A4</span></div>
+      <p class="muted">Two Polaroids per sheet, ready to cut out.</p>
+      <div id="sheet" class="print-sheet" aria-label="A4 print preview"></div>
+      <div class="pagination"><button id="previous-page" class="button secondary square" aria-label="Previous sheet" disabled>‹</button><span id="page-label">Sheet 1 of 1</span><button id="next-page" class="button secondary square" aria-label="Next sheet" disabled>›</button></div>
+      <div class="print-facts"><div><span>Finished size</span><strong>101 × 121 mm</strong></div><div><span>Paper</span><strong>A4 portrait</strong></div><div><span>Crop marks</span><strong>Included</strong></div></div>
+      <div class="print-note"><strong>Printing</strong><p>Choose Actual size (100%) and A4 photo paper in your PDF viewer. Don't select Fit to page.</p></div>
+    </aside>
+  </main>
+  <footer><span class="privacy-dot"></span> Your photos stay on this device. Nothing is uploaded.</footer>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
