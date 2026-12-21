@@ -1,5 +1,7 @@
 # Christmas Polaroids
 
+100% vibe coded!
+
 A small, private, client-side photo-to-PDF tool. The original Christmas Polaroid
 design was recovered from the provided print PDF. No original family photograph
 or font file is included: the greeting is embedded as vector outlines.
@@ -49,4 +51,3 @@ pagination. The production build was also tested offline in Chromium with
 seven synthetic photos: import, zoom, drag, reset, reorder, preview pagination,
 PDF download and deletion. The downloaded PDF was reopened and rendered to
 verify four A4 pages, their 81 mm RGB images and all cutting marks.
-# christmas-polaroids
