@@ -42,12 +42,14 @@
       <p id="quality" class="quality muted" aria-live="polite">Original finished size: 101 × 121 mm</p>
     </section>
     <aside class="panel print-panel">
-      <div class="section-heading"><h2>Print layout</h2><span class="paper-badge">A4</span></div>
-      <p class="muted">Two Polaroids per sheet, ready to cut out.</p>
-      <div id="sheet" class="print-sheet" aria-label="A4 print preview"></div>
+      <div class="section-heading"><h2>Print layout</h2></div>
+      <label class="paper-size-label" for="paper-size">Paper size</label>
+      <select id="paper-size" class="paper-select"></select>
+      <p id="layout-description" class="muted">Two Polaroids per sheet, ready to cut out.</p>
+      <div id="sheet" class="print-sheet" aria-label="Print preview"></div>
       <div class="pagination"><button id="previous-page" class="button secondary square" aria-label="Previous sheet" disabled>‹</button><span id="page-label">Sheet 1 of 1</span><button id="next-page" class="button secondary square" aria-label="Next sheet" disabled>›</button></div>
-      <div class="print-facts"><div><span>Finished size</span><strong>101 × 121 mm</strong></div><div><span>Paper</span><strong>A4 portrait</strong></div><div><span>Crop marks</span><strong>Included</strong></div></div>
-      <div class="print-note"><strong>Printing</strong><p>Choose Actual size (100%) and A4 photo paper in your PDF viewer. Don't select Fit to page.</p></div>
+      <div class="print-facts"><div><span>Finished size</span><strong id="finished-size">101 × 121 mm</strong></div><div><span>Paper</span><strong id="paper-description">A4 portrait</strong></div><div><span>Crop marks</span><strong>Included</strong></div></div>
+      <div class="print-note"><strong>Printing</strong><p id="printing-instructions">Choose Actual size (100%) and A4 photo paper in your PDF viewer. Don't select Fit to page.</p></div>
     </aside>
   </main>
   <footer><span class="privacy-dot"></span> Your photos stay on this device. Nothing is uploaded.</footer>

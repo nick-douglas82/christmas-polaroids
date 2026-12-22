@@ -1,10 +1,11 @@
 import { PDFDocument, rgb } from 'pdf-lib';
 import letteringUrl from '../assets/lettering.pdf?inline';
-import { CARD, PAPER, CARDS_PER_PAGE, cardPosition, cropMarks, millimetresToPoints as toPoints } from './layout';
+import { cardPosition, cropMarks, millimetresToPoints as toPoints, type PrintLayout } from './layout';
 import { photoBytes, type Photo } from './photos';
 
-export async function createPrintPdf(photos: readonly Photo[]): Promise<Uint8Array> {
+export async function createPrintPdf(photos: readonly Photo[], layout: PrintLayout): Promise<Uint8Array> {
   if (photos.length === 0) throw new Error('Add at least one photo.');
+  const { paper, card } = layout;
   const document = await PDFDocument.create();
   document.setTitle('Christmas Polaroids');
   document.setCreator('Christmas Polaroids');
@@ -13,29 +14,29 @@ export async function createPrintPdf(photos: readonly Photo[]): Promise<Uint8Arr
   const template = await PDFDocument.load(Uint8Array.from(atob(encodedTemplate), character => character.charCodeAt(0)));
   const [lettering] = await document.embedPdf(template, [0]);
   if (!lettering) throw new Error('Missing lettering page.');
-  for (let index = 0; index < photos.length; index += CARDS_PER_PAGE) {
-    const page = document.addPage([toPoints(PAPER.width), toPoints(PAPER.height)]);
-    for (let slot = 0; slot < CARDS_PER_PAGE; slot += 1) {
+  for (let index = 0; index < photos.length; index += paper.cardsPerPage) {
+    const page = document.addPage([toPoints(paper.width), toPoints(paper.height)]);
+    for (let slot = 0; slot < paper.cardsPerPage; slot += 1) {
       const photo = photos[index + slot];
       if (!photo) break;
-      const { left, top } = cardPosition(slot);
+      const { left, top } = cardPosition(layout, slot);
       const photograph = await document.embedJpg(await photoBytes(photo));
       page.drawImage(photograph, {
-        x: toPoints(left + CARD.photoLeft),
-        y: toPoints(PAPER.height - top - CARD.photoTop - CARD.photoSize),
-        width: toPoints(CARD.photoSize),
-        height: toPoints(CARD.photoSize)
+        x: toPoints(left + card.photoLeft),
+        y: toPoints(paper.height - top - card.photoTop - card.photoSize),
+        width: toPoints(card.photoSize),
+        height: toPoints(card.photoSize)
       });
       page.drawPage(lettering, {
         x: toPoints(left),
-        y: toPoints(PAPER.height - top - CARD.height),
-        width: toPoints(CARD.width),
-        height: toPoints(CARD.height)
+        y: toPoints(paper.height - top - card.height),
+        width: toPoints(card.width),
+        height: toPoints(card.height)
       });
-      for (const mark of cropMarks(left, top)) {
+      for (const mark of cropMarks(layout, left, top)) {
         page.drawLine({
-          start: { x: toPoints(mark.start.x), y: toPoints(PAPER.height - mark.start.y) },
-          end: { x: toPoints(mark.end.x), y: toPoints(PAPER.height - mark.end.y) },
+          start: { x: toPoints(mark.start.x), y: toPoints(paper.height - mark.start.y) },
+          end: { x: toPoints(mark.end.x), y: toPoints(paper.height - mark.end.y) },
           color: rgb(0, 0, 0),
           thickness: 0.5
         });

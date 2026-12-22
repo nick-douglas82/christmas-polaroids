@@ -1,5 +1,5 @@
 import letteringUrl from '../assets/lettering.svg?inline';
-import { CARD, PAPER, CARDS_PER_PAGE, cardPosition, cropMarks, cropRectangle, defaultCrop, effectiveDpi, printPageCount, clamp } from './layout';
+import { CARD, PAPER_SIZES, DEFAULT_PAPER_SIZE, getPrintLayout, cardPosition, cropMarks, cropRectangle, defaultCrop, effectiveDpi, printPageCount, clamp, type PaperSize } from './layout';
 import { drawCrop, loadPhoto, type Photo } from './photos';
 import { createPrintPdf, downloadPdf } from './pdf';
 
@@ -23,6 +23,7 @@ const exportButton = element<HTMLButtonElement>('export');
 const previousPage = element<HTMLButtonElement>('previous-page');
 const nextPage = element<HTMLButtonElement>('next-page');
 const sheet = element<HTMLDivElement>('sheet');
+const paperSelect = element<HTMLSelectElement>('paper-size');
 const status = element<HTMLParagraphElement>('upload-status');
 const quality = element<HTMLParagraphElement>('quality');
 
@@ -31,8 +32,18 @@ let selectedId: string | null = null;
 let pageIndex = 0;
 let loading = false;
 let exporting = false;
+let layout = getPrintLayout(DEFAULT_PAPER_SIZE);
 
 element<HTMLImageElement>('editor-lettering').src = letteringUrl;
+for (const [size, paper] of Object.entries(PAPER_SIZES)) {
+  paperSelect.add(new Option(paper.label, size));
+}
+paperSelect.value = DEFAULT_PAPER_SIZE;
+
+function finishedSize() {
+  const format = (millimetres: number) => Math.round(millimetres * 10) / 10;
+  return String(format(layout.card.width)) + ' × ' + String(format(layout.card.height)) + ' mm';
+}
 
 function selectedPhoto() {
   return photos.find(photo => photo.id === selectedId);
@@ -40,7 +51,7 @@ function selectedPhoto() {
 
 function selectPhoto(photo: Photo) {
   selectedId = photo.id;
-  pageIndex = Math.floor(photos.indexOf(photo) / CARDS_PER_PAGE);
+  pageIndex = Math.floor(photos.indexOf(photo) / layout.paper.cardsPerPage);
   render();
 }
 
@@ -51,7 +62,7 @@ function removePhoto(photo: Photo) {
   if (selectedId === photo.id) {
     selectedId = photos[Math.min(index, photos.length - 1)]?.id ?? null;
   }
-  pageIndex = clamp(pageIndex, 0, Math.max(0, printPageCount(photos.length) - 1));
+  pageIndex = clamp(pageIndex, 0, Math.max(0, printPageCount(layout, photos.length) - 1));
   render();
 }
 
@@ -62,7 +73,7 @@ function reorderPhoto(photo: Photo, direction: -1 | 1) {
   if (!other || exporting) return;
   photos[index] = other;
   photos[target] = photo;
-  if (selectedId === photo.id) pageIndex = Math.floor(target / CARDS_PER_PAGE);
+  if (selectedId === photo.id) pageIndex = Math.floor(target / layout.paper.cardsPerPage);
   render();
 }
 
@@ -123,7 +134,7 @@ function renderEditor() {
   reset.disabled = !photo || exporting;
   element('active-name').textContent = photo?.name ?? 'Select a photo to begin.';
   if (!photo) {
-    quality.textContent = 'Original finished size: 101 × 121 mm';
+    quality.textContent = 'Finished size: ' + finishedSize();
     quality.classList.remove('low-quality');
     return;
   }
@@ -132,25 +143,28 @@ function renderEditor() {
   horizontal.value = String(photo.crop.horizontal);
   vertical.value = String(photo.crop.vertical);
   element('zoom-value').textContent = `${Math.round(photo.crop.zoom * 100)}%`;
-  const dpi = effectiveDpi(photo.source.naturalWidth, photo.source.naturalHeight, photo.crop);
-  const exportDpi = Math.min(dpi, Math.floor(1600 / (CARD.photoSize / 25.4)));
+  const dpi = effectiveDpi(photo.source.naturalWidth, photo.source.naturalHeight, photo.crop, layout.card.photoSize);
+  const exportDpi = Math.min(dpi, Math.floor(1600 / (layout.card.photoSize / 25.4)));
   quality.textContent = dpi < 300 ? `Low print resolution: ~${dpi} DPI. Try zooming out or using a larger photo.` : `Print resolution: ~${exportDpi} DPI`;
   quality.classList.toggle('low-quality', dpi < 300);
 }
 
 function renderSheet() {
   sheet.replaceChildren();
-  const total = Math.max(1, printPageCount(photos.length));
+  const { paper, card: dimensions } = layout;
+  sheet.style.aspectRatio = String(paper.width) + ' / ' + String(paper.height);
+  sheet.setAttribute('aria-label', paper.label + ' print preview');
+  const total = Math.max(1, printPageCount(layout, photos.length));
   pageIndex = clamp(pageIndex, 0, total - 1);
-  for (let slot = 0; slot < CARDS_PER_PAGE; slot += 1) {
-    const photo = photos[pageIndex * CARDS_PER_PAGE + slot];
+  for (let slot = 0; slot < layout.paper.cardsPerPage; slot += 1) {
+    const photo = photos[pageIndex * layout.paper.cardsPerPage + slot];
     if (!photo && photos.length > 0) continue;
-    const position = cardPosition(slot);
+    const position = cardPosition(layout, slot);
     const card = document.createElement('div');
     card.className = 'polaroid miniature';
-    card.style.left = `${position.left / PAPER.width * 100}%`;
-    card.style.top = `${position.top / PAPER.height * 100}%`;
-    card.style.width = `${CARD.width / PAPER.width * 100}%`;
+    card.style.left = `${position.left / paper.width * 100}%`;
+    card.style.top = `${position.top / paper.height * 100}%`;
+    card.style.width = `${dimensions.width / paper.width * 100}%`;
     const window = document.createElement('div');
     window.className = 'photo-window';
     if (photo) {
@@ -167,16 +181,16 @@ function renderSheet() {
     lettering.alt = '';
     card.append(window, lettering);
     sheet.append(card);
-    for (const mark of cropMarks(position.left, position.top)) {
+    for (const mark of cropMarks(layout, position.left, position.top)) {
       const line = document.createElement('span');
       line.className = 'crop-mark';
-      line.style.left = `${Math.min(mark.start.x, mark.end.x) / PAPER.width * 100}%`;
-      line.style.top = `${Math.min(mark.start.y, mark.end.y) / PAPER.height * 100}%`;
+      line.style.left = `${Math.min(mark.start.x, mark.end.x) / paper.width * 100}%`;
+      line.style.top = `${Math.min(mark.start.y, mark.end.y) / paper.height * 100}%`;
       if (mark.start.y === mark.end.y) {
-        line.style.width = `${Math.abs(mark.end.x - mark.start.x) / PAPER.width * 100}%`;
+        line.style.width = `${Math.abs(mark.end.x - mark.start.x) / paper.width * 100}%`;
         line.style.height = '1px';
       } else {
-        line.style.height = `${Math.abs(mark.end.y - mark.start.y) / PAPER.height * 100}%`;
+        line.style.height = `${Math.abs(mark.end.y - mark.start.y) / paper.height * 100}%`;
         line.style.width = '1px';
       }
       sheet.append(line);
@@ -191,9 +205,19 @@ function render() {
   renderList();
   renderEditor();
   renderSheet();
-  const pageCount = printPageCount(photos.length);
+  const { paper } = layout;
+  const pageCount = printPageCount(layout, photos.length);
+  element('finished-size').textContent = finishedSize();
+  element('paper-description').textContent = paper.label + ' portrait';
+  element('layout-description').textContent = paper.cardsPerPage === 2
+    ? 'Two Polaroids per sheet, ready to cut out.'
+    : layout.card.width < CARD.width
+      ? 'One Polaroid per sheet, scaled to fit with crop marks.'
+      : 'One Polaroid per sheet, ready to cut out.';
+  element('printing-instructions').textContent = 'Choose Actual size (100%) and ' + paper.label + " photo paper in your PDF viewer. Don't select Fit to page.";
+  paperSelect.disabled = exporting;
   element('header-summary').textContent = photos.length
-    ? `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'} · ${pageCount} A4 ${pageCount === 1 ? 'sheet' : 'sheets'}`
+    ? `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'} · ${pageCount} ${paper.label} ${pageCount === 1 ? 'sheet' : 'sheets'}`
     : 'No photos yet';
   exportButton.disabled = photos.length === 0 || loading || exporting;
   exportButton.textContent = exporting ? 'Preparing PDF…' : 'Download PDF ↓';
@@ -220,7 +244,7 @@ async function addPhotos(files: File[]) {
     }
     if (firstNewPhoto && !selectedId) {
       selectedId = firstNewPhoto.id;
-      pageIndex = Math.floor(photos.indexOf(firstNewPhoto) / CARDS_PER_PAGE);
+      pageIndex = Math.floor(photos.indexOf(firstNewPhoto) / layout.paper.cardsPerPage);
     }
     status.textContent = failed.length ? `Couldn't open ${failed.join(', ')}. Convert to JPG or PNG first.` : '';
   } finally {
@@ -302,6 +326,15 @@ canvas.addEventListener('keydown', event => {
   updateCrop();
 });
 
+paperSelect.addEventListener('change', () => {
+  const size = paperSelect.value;
+  if (exporting || !Object.hasOwn(PAPER_SIZES, size)) return;
+  layout = getPrintLayout(size as PaperSize);
+  const photo = selectedPhoto();
+  pageIndex = photo ? Math.floor(photos.indexOf(photo) / layout.paper.cardsPerPage) : 0;
+  render();
+});
+
 previousPage.addEventListener('click', () => { pageIndex -= 1; renderSheet(); });
 nextPage.addEventListener('click', () => { pageIndex += 1; renderSheet(); });
 
@@ -311,7 +344,7 @@ exportButton.addEventListener('click', async () => {
   status.textContent = '';
   render();
   try {
-    downloadPdf(await createPrintPdf(photos));
+    downloadPdf(await createPrintPdf(photos, layout));
     status.textContent = 'Your print-ready PDF is ready.';
   } catch (error) {
     status.textContent = error instanceof Error ? error.message : 'PDF export failed. Please try again.';
