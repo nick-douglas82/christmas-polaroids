@@ -1,11 +1,41 @@
 export const millimetresToPoints = (millimetres: number) => millimetres * 72 / 25.4;
 
 export const CARD = { width: 101, height: 121, photoLeft: 10, photoTop: 10, photoSize: 81 } as const;
-export const PAPER = { width: 210, height: 297 } as const;
+
+export const PAPER_SIZES = {
+  a4: { label: 'A4', width: 210, height: 297, cardsPerPage: 2 },
+  '7x5': { label: '7 × 5″', width: 127, height: 177.8, cardsPerPage: 1 },
+  '6x4': { label: '6 × 4″', width: 101.6, height: 152.4, cardsPerPage: 1 }
+} as const;
+
+export type PaperSize = keyof typeof PAPER_SIZES;
+export const DEFAULT_PAPER_SIZE: PaperSize = 'a4';
 export const MARK_GAP = 2;
 export const MARK_LENGTH = 4;
-export const CARDS_PER_PAGE = 2;
+export const PRINT_MARGIN = 3;
+const CARD_GAP = 14;
 
+export function getPrintLayout(paperSize: PaperSize) {
+  const paper = PAPER_SIZES[paperSize];
+  const clearance = PRINT_MARGIN + MARK_GAP + MARK_LENGTH;
+  const scale = Math.min(
+    1,
+    (paper.width - 2 * clearance) / CARD.width,
+    (paper.height - 2 * clearance - (paper.cardsPerPage - 1) * CARD_GAP) / (paper.cardsPerPage * CARD.height)
+  );
+  return {
+    paper,
+    card: {
+      width: CARD.width * scale,
+      height: CARD.height * scale,
+      photoLeft: CARD.photoLeft * scale,
+      photoTop: CARD.photoTop * scale,
+      photoSize: CARD.photoSize * scale
+    }
+  };
+}
+
+export type PrintLayout = ReturnType<typeof getPrintLayout>;
 export type Crop = { zoom: number; horizontal: number; vertical: number };
 export type Rectangle = { left: number; top: number; width: number; height: number };
 export type Line = { start: { x: number; y: number }; end: { x: number; y: number } };
@@ -24,15 +54,15 @@ export function cropRectangle(width: number, height: number, crop: Crop): Rectan
   };
 }
 
-export function cardPosition(index: number) {
-  const gap = 14;
-  const top = (PAPER.height - CARD.height * CARDS_PER_PAGE - gap) / 2;
-  return { left: (PAPER.width - CARD.width) / 2, top: top + index * (CARD.height + gap) };
+export function cardPosition(layout: PrintLayout, index: number) {
+  const { paper, card } = layout;
+  const top = (paper.height - card.height * paper.cardsPerPage - CARD_GAP * (paper.cardsPerPage - 1)) / 2;
+  return { left: (paper.width - card.width) / 2, top: top + index * (card.height + CARD_GAP) };
 }
 
-export function cropMarks(left: number, top: number): Line[] {
-  const right = left + CARD.width;
-  const bottom = top + CARD.height;
+export function cropMarks(layout: PrintLayout, left: number, top: number): Line[] {
+  const right = left + layout.card.width;
+  const bottom = top + layout.card.height;
   const marks: Line[] = [];
   for (const x of [left, right]) {
     const direction = x === left ? -1 : 1;
@@ -49,8 +79,8 @@ export function cropMarks(left: number, top: number): Line[] {
   return marks;
 }
 
-export const printPageCount = (photoCount: number) => Math.ceil(photoCount / CARDS_PER_PAGE);
+export const printPageCount = (layout: PrintLayout, photoCount: number) => Math.ceil(photoCount / layout.paper.cardsPerPage);
 
-export function effectiveDpi(width: number, height: number, crop: Crop) {
-  return Math.floor(cropRectangle(width, height, crop).width / (CARD.photoSize / 25.4));
+export function effectiveDpi(width: number, height: number, crop: Crop, photoSize: number) {
+  return Math.floor(cropRectangle(width, height, crop).width / (photoSize / 25.4));
 }

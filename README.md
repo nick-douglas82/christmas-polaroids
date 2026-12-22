@@ -20,12 +20,14 @@ Use JPEG or PNG if your browser cannot decode an image such as an HEIC photo.
 
 ## Print
 
-- Portrait A4: 210 × 297 mm.
-- Finished cards: 101 × 121 mm, with an 81 × 81 mm photograph.
-- Two cards per page; a batch of seven creates four pages.
+- Select A4 (210 × 297 mm), 7 × 5″ (127 × 177.8 mm), or 6 × 4″ (101.6 × 152.4 mm) portrait paper.
+- A4 fits two original 101 × 121 mm cards per sheet; 7 × 5″ fits one at the original size.
+- 6 × 4″ fits one proportionally reduced card (83.6 × 100.2 mm), leaving room for crop marks and a 3 mm paper margin.
+- Seven photos produce four A4 pages or seven pages on either photo-paper size.
+- The selected paper size applies to the live preview, print resolution estimate and exported PDF.
 - Individual crop marks, original vector lettering, RGB images.
 - Choose Actual Size / 100% in the PDF viewer and disable Fit to Page.
-- Print a test sheet and measure the cut marks before printing the whole batch.
+- Select the matching paper size in the printer settings. Print a test sheet to confirm your printer can reproduce the crop marks before printing the whole batch.
 
 ## Develop or deploy
 
@@ -46,8 +48,9 @@ There is no backend, database, API key, account or external service.
 
 ## Tests
 
-The unit tests cover crop geometry, paper fitting, crop marks, DPI and batch
-pagination. The production build was also tested offline in Chromium with
-seven synthetic photos: import, zoom, drag, reset, reorder, preview pagination,
-PDF download and deletion. The downloaded PDF was reopened and rendered to
-verify four A4 pages, their 81 mm RGB images and all cutting marks.
+The unit tests cover crop geometry, paper fitting, proportional scaling, crop
+marks, DPI and pagination for all three paper formats. The production build
+was also tested offline in Chromium with seven synthetic photos, switching
+formats without losing the crop, downloading each PDF, reordering and removing
+photos. The exported PDFs were reopened and rendered to verify page dimensions,
+image dimensions, page counts and cutting marks for each format.
